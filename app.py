@@ -1,5 +1,6 @@
 
 import streamlit as st
+import uuid
 from rag_pipeline import docu_chat
 
 st.set_page_config(
@@ -14,6 +15,9 @@ st.caption("Ask questions about HR policies and employee information.")
 # Initialize chat history
 if "messages" not in st.session_state:
     st.session_state.messages = []
+
+if "thread_id" not in st.session_state:
+    st.session_state.thread_id = str(uuid.uuid4())
 
 # Display previous messages
 for message in st.session_state.messages:
@@ -40,7 +44,10 @@ if question:
         with st.spinner("Searching HR documents..."):
 
             try:
-                result = docu_chat(question)
+                result = docu_chat(
+                    question,
+                    thread_id=st.session_state.thread_id
+                )
 
                 answer = result["answer"]
 
@@ -71,4 +78,5 @@ if question:
 # Clear chat button
 if st.sidebar.button("Clear Chat"):
     st.session_state.messages = []
+    st.session_state.thread_id = str(uuid.uuid4())
     st.rerun()

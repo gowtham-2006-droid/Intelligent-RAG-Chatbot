@@ -1,6 +1,8 @@
 
 import os
+import uuid
 import streamlit as st
+from langsmith import traceable
 
 os.environ["LANGSMITH_TRACING"] = st.secrets["LANGSMITH_TRACING"]
 os.environ["LANGSMITH_API_KEY"] = st.secrets["LANGSMITH_API_KEY"]
@@ -20,6 +22,17 @@ from langchain_core.output_parsers import StrOutputParser
 # -------------------------------
 
 GROQ_API_KEY = st.secrets["GROQ_API_KEY"]
+
+LANGSMITH_ENDPOINT = "https://aws.api.smith.langchain.com"
+LANGSMITH_PROJECT = "zyro-dynamics-hr-assistant"
+
+os.environ["LANGSMITH_ENDPOINT"] = LANGSMITH_ENDPOINT
+os.environ["LANGSMITH_TRACING"] = "true"
+os.environ.setdefault("LANGSMITH_PROJECT", LANGSMITH_PROJECT)
+
+LANGSMITH_API_KEY = st.secrets.get("LANGSMITH_API_KEY")
+if LANGSMITH_API_KEY:
+    os.environ["LANGSMITH_API_KEY"] = LANGSMITH_API_KEY
 
 
 # -------------------------------
@@ -171,7 +184,19 @@ def format_docs(docs):
 # MAIN CHAT FUNCTION
 # -------------------------------
 
-def docu_chat(user_query):
+@traceable(name="HR Assistant", run_type="chain")
+def docu_chat(user_query, thread_id=None):
+
+    if thread_id is None:
+        thread_id = str(uuid.uuid4())
+
+    trace_config = {
+        "metadata": {
+            "thread_id": thread_id,
+            "app": "zyro-dynamics-hr-assistant"
+        },
+        "tags": ["hr-assistant"]
+    }
 
     if is_greeting(user_query):
 
@@ -199,10 +224,13 @@ def docu_chat(user_query):
 
     context = format_docs(source_docs)
 
-    answer = answer_chain.invoke({
-        "context": context,
-        "question": user_query
-    })
+    answer = answer_chain.invoke(
+        {
+            "context": context,
+            "question": user_query
+        },
+        config=trace_config
+    )
 
     return {
         "answer": answer,
