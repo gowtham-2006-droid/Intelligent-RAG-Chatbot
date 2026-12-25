@@ -42,8 +42,10 @@ if LANGSMITH_API_KEY:
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PDF_DIR = os.path.join(BASE_DIR, "hr_docs")
 
-
-@st.cache_resource
+@st.cache_resource(
+    show_spinner="Loading HR documents and building the search index...",
+    show_time=True
+)   
 def load_rag_resources():
 
     documents = []
