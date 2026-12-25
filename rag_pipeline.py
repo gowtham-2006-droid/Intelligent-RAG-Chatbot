@@ -133,7 +133,7 @@ def load_rag_resources():
 # -------------------------------
 # RELEVANCE CHECK
 # -------------------------------
-
+@traceable(name="Relevance Checking")
 def check_relevance(user_query, vector_store, threshold=0.15):
 
     results = vector_store.similarity_search_with_relevance_scores(
@@ -184,7 +184,7 @@ def format_docs(docs):
 # MAIN CHAT FUNCTION
 # -------------------------------
 
-@traceable(name="HR Assistant", run_type="chain")
+@traceable(name="HR RAG Chatbot")
 def docu_chat(user_query, thread_id=None):
 
     if thread_id is None:
